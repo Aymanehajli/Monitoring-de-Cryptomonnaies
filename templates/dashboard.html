@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Crypto - Visualisation en Temps Réel</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📊 Dashboard Crypto - Visualisation en Temps Réel</h1>
+            <div class="symbol-selector">
+                <label for="symbol-select">Cryptomonnaie:</label>
+                <select id="symbol-select">
+                    <option value="BTC">Bitcoin (BTC)</option>
+                    <option value="ETH">Ethereum (ETH)</option>
+                    <option value="SOL">Solana (SOL)</option>
+                    <option value="BNB">Binance Coin (BNB)</option>
+                </select>
+            </div>
+        </header>
+
+        <nav class="tabs">
+            <button class="tab-button active" data-tab="realtime">⏱️ Temps Réel</button>
+            <button class="tab-button" data-tab="historical">📈 Historique</button>
+            <button class="tab-button" data-tab="profiles">📊 Profils</button>
+            <button class="tab-button" data-tab="anomalies">🚨 Anomalies</button>
+            <button class="tab-button" data-tab="records">🏆 Records</button>
+            <button class="tab-button" data-tab="comparisons">🔀 Comparaisons</button>
+        </nav>
+
+        <!-- Onglet Temps Réel -->
+        <div id="realtime-tab" class="tab-content active">
+            <div class="realtime-stats" id="realtime-stats">
+                <div class="stat-card">
+                    <div class="stat-label">Prix Actuel</div>
+                    <div class="stat-value" id="current-price">$0.00</div>
+                    <div class="stat-change" id="price-change">+0.00%</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Volume 24h</div>
+                    <div class="stat-value" id="current-volume">0</div>
+                    <div class="stat-change" id="volume-change">-</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Variation 24h</div>
+                    <div class="stat-value" id="current-change">0.00%</div>
+                    <div class="stat-change" id="change-indicator">-</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Alerte Volatilité</div>
+                    <div class="stat-value" id="volatility-alert">level_0</div>
+                    <div class="stat-change" id="volatility-status">Stable</div>
+                </div>
+            </div>
+            <div class="grid">
+                <div class="card">
+                    <h2>Prix en Temps Réel</h2>
+                    <canvas id="realtime-price-chart"></canvas>
+                </div>
+                <div class="card">
+                    <h2>Volume en Temps Réel</h2>
+                    <canvas id="realtime-volume-chart"></canvas>
+                </div>
+                <div class="card">
+                    <h2>Alertes Actives</h2>
+                    <div id="alerts-list"></div>
+                </div>
+                <div class="card">
+                    <h2>Anomalies Détectées</h2>
+                    <div id="anomalies-list"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Onglet Historique -->
+        <div id="historical-tab" class="tab-content">
+            <div class="grid">
+                <div class="card">
+                    <h2>Évolution des Prix (1 an)</h2>
+                    <canvas id="historical-price-chart"></canvas>
+                </div>
+                <div class="card">
+                    <h2>Évolution du Volume (1 an)</h2>
+                    <canvas id="historical-volume-chart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Onglet Profils -->
+        <div id="profiles-tab" class="tab-content">
+            <div class="grid">
+                <div class="card">
+                    <h2>Profils de Volatilité Mensuels</h2>
+                    <canvas id="volatility-profile-chart"></canvas>
+                </div>
+                <div class="card">
+                    <h2>Probabilités d'Alerte par Mois</h2>
+                    <canvas id="alert-probability-chart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Onglet Anomalies -->
+        <div id="anomalies-tab" class="tab-content">
+            <div class="card">
+                <h2>Anomalies Détectées</h2>
+                <div id="anomalies-table"></div>
+            </div>
+        </div>
+
+        <!-- Onglet Records -->
+        <div id="records-tab" class="tab-content">
+            <div class="card">
+                <h2>Records de Prix</h2>
+                <div id="records-display"></div>
+            </div>
+        </div>
+
+        <!-- Onglet Comparaisons -->
+        <div id="comparisons-tab" class="tab-content">
+            <div class="grid">
+                <div class="card">
+                    <h2>Comparaison Multi-Crypto</h2>
+                    <canvas id="comparison-chart"></canvas>
+                </div>
+                <div class="card">
+                    <h2>Classement par Volatilité</h2>
+                    <canvas id="volatility-ranking-chart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>
