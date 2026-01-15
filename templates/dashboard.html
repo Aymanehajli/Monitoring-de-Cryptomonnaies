@@ -121,14 +121,32 @@
 
         <!-- Onglet Comparaisons -->
         <div id="comparisons-tab" class="tab-content">
+            <div style="margin-bottom: 20px; padding: 15px; background: #0d0d0d; border-radius: 8px; border: 1px solid #333;">
+                <label for="comparison-symbols" style="color: #ffffff; margin-right: 10px;">Sélectionner les cryptomonnaies à comparer:</label>
+                <select id="comparison-symbols" multiple style="padding: 8px; border-radius: 5px; background: #000000; color: #ffffff; border: 1px solid #333; min-width: 200px;">
+                    <option value="BTC" selected>Bitcoin (BTC)</option>
+                    <option value="ETH" selected>Ethereum (ETH)</option>
+                    <option value="SOL">Solana (SOL)</option>
+                    <option value="BNB">Binance Coin (BNB)</option>
+                </select>
+                <button id="update-comparison-btn" style="margin-left: 10px; padding: 8px 15px; background: #ffffff; color: #000000; border: none; border-radius: 5px; cursor: pointer;">Mettre à jour</button>
+            </div>
             <div class="grid">
                 <div class="card">
-                    <h2>Comparaison Multi-Crypto</h2>
+                    <h2>Comparaison des Prix</h2>
                     <canvas id="comparison-chart"></canvas>
+                </div>
+                <div class="card">
+                    <h2>Comparaison des Volumes</h2>
+                    <canvas id="volume-comparison-chart"></canvas>
                 </div>
                 <div class="card">
                     <h2>Classement par Volatilité</h2>
                     <canvas id="volatility-ranking-chart"></canvas>
+                </div>
+                <div class="card">
+                    <h2>Tableau Comparatif</h2>
+                    <div id="comparison-table"></div>
                 </div>
             </div>
         </div>

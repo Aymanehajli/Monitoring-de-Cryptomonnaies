@@ -16,6 +16,9 @@ document.addEventListener('DOMContentLoaded', function() {
         currentSymbol = this.value;
         loadAllData();
     });
+    
+    // Initialiser les graphiques de comparaison
+    initializeComparisonCharts();
 });
 
 // Gestion des onglets
@@ -39,6 +42,12 @@ function initializeTabs() {
             loadTabData(targetTab);
         });
     });
+}
+
+// Initialiser les graphiques de comparaison
+function initializeComparisonCharts() {
+    // Les graphiques de comparaison sont initialisés dans initializeCharts()
+    // Cette fonction est appelée pour s'assurer qu'ils sont prêts
 }
 
 // Initialiser les graphiques
@@ -270,6 +279,130 @@ function initializeCharts() {
         }
     });
     
+    // Graphique comparaison multi-crypto
+    charts.comparison = new Chart(document.getElementById('comparison-chart'), {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: []
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    labels: {
+                        color: '#ffffff'
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    ticks: {
+                        color: '#ffffff'
+                    },
+                    grid: {
+                        color: '#333333'
+                    }
+                },
+                y: {
+                    beginAtZero: false,
+                    ticks: {
+                        color: '#ffffff'
+                    },
+                    grid: {
+                        color: '#333333'
+                    }
+                }
+            }
+        }
+    });
+    
+    // Graphique comparaison volumes
+    charts.volumeComparison = new Chart(document.getElementById('volume-comparison-chart'), {
+        type: 'bar',
+        data: {
+            labels: [],
+            datasets: []
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    labels: {
+                        color: '#ffffff'
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    ticks: {
+                        color: '#ffffff'
+                    },
+                    grid: {
+                        color: '#333333'
+                    }
+                },
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        color: '#ffffff'
+                    },
+                    grid: {
+                        color: '#333333'
+                    }
+                }
+            }
+        }
+    });
+    
+    // Graphique classement volatilité
+    charts.volatilityRanking = new Chart(document.getElementById('volatility-ranking-chart'), {
+        type: 'bar',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'Volatilité moyenne',
+                data: [],
+                backgroundColor: 'rgba(255, 255, 255, 0.6)',
+                borderColor: '#ffffff',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            indexAxis: 'y',
+            plugins: {
+                legend: {
+                    labels: {
+                        color: '#ffffff'
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    beginAtZero: true,
+                    ticks: {
+                        color: '#ffffff'
+                    },
+                    grid: {
+                        color: '#333333'
+                    }
+                },
+                y: {
+                    ticks: {
+                        color: '#ffffff'
+                    },
+                    grid: {
+                        color: '#333333'
+                    }
+                }
+            }
+        }
+    });
+    
     // Graphique probabilités d'alerte
     charts.alertProbability = new Chart(document.getElementById('alert-probability-chart'), {
         type: 'line',
@@ -361,6 +494,7 @@ async function updateRealtimeData() {
         const pricesResponse = await fetch('/api/realtime/prices');
         const prices = await pricesResponse.json();
         updateRealtimePriceChart(prices);
+        updateRealtimeVolumeChart(prices); // Mettre à jour le volume aussi
         
         // Alertes
         const alertsResponse = await fetch('/api/realtime/alerts');
@@ -421,6 +555,20 @@ function updateRealtimePriceChart(data) {
     });
     charts.realtimePrice.data.datasets[0].data = filtered.map(d => d.price);
     charts.realtimePrice.update('none');
+}
+
+// Mettre à jour le graphique volume temps réel
+function updateRealtimeVolumeChart(data) {
+    const filtered = data.filter(d => d.symbol === currentSymbol).slice(-20);
+    
+    if (filtered.length > 0 && charts.realtimeVolume) {
+        charts.realtimeVolume.data.labels = filtered.map(d => {
+            const date = new Date(d.timestamp);
+            return date.toLocaleTimeString();
+        });
+        charts.realtimeVolume.data.datasets[0].data = filtered.map(d => d.volume || 0);
+        charts.realtimeVolume.update('none');
+    }
 }
 
 // Mettre à jour la liste des alertes
@@ -593,47 +741,253 @@ async function loadRecordsData() {
         
         const container = document.getElementById('records-display');
         
-        if (!records || Object.keys(records).length === 0) {
-            container.innerHTML = '<div class="loading">Aucun record trouvé</div>';
+        if (!records || Object.keys(records).length === 0 || records.total_records === 0) {
+            container.innerHTML = `
+                <div class="loading">
+                    <p>Aucun record trouvé pour ${currentSymbol}</p>
+                    <p style="margin-top: 10px; font-size: 0.9em; color: #999;">
+                        Pour générer les records, exécutez :<br>
+                        <code>./run_spark_records.sh --symbols ${currentSymbol}</code>
+                    </p>
+                </div>
+            `;
             return;
         }
         
+        // Formater les dates
+        const formatDate = (dateStr) => {
+            if (!dateStr || dateStr === 'N/A') return 'N/A';
+            try {
+                const date = new Date(dateStr);
+                return date.toLocaleDateString('fr-FR', { 
+                    year: 'numeric', 
+                    month: 'long', 
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            } catch {
+                return dateStr;
+            }
+        };
+        
         container.innerHTML = `
+            <div style="margin-bottom: 20px; padding: 15px; background: #0d0d0d; border-radius: 8px; border: 1px solid #333;">
+                <strong>Période analysée:</strong> ${formatDate(records.period_start)} → ${formatDate(records.period_end)}<br>
+                <strong>Total d'enregistrements:</strong> ${records.total_records?.toLocaleString() || 0}
+            </div>
             <div class="record-card">
                 <h3>💰 Prix le plus haut</h3>
-                <div class="record-value">$${records.highest_price?.toFixed(2) || 'N/A'}</div>
-                <div class="record-date">${records.highest_price_date || 'N/A'}</div>
+                <div class="record-value">$${(records.highest_price || 0).toLocaleString('fr-FR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
+                <div class="record-date">${formatDate(records.highest_price_date)}</div>
             </div>
             <div class="record-card">
                 <h3>📉 Prix le plus bas</h3>
-                <div class="record-value">$${records.lowest_price?.toFixed(2) || 'N/A'}</div>
-                <div class="record-date">${records.lowest_price_date || 'N/A'}</div>
+                <div class="record-value">$${(records.lowest_price || 0).toLocaleString('fr-FR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
+                <div class="record-date">${formatDate(records.lowest_price_date)}</div>
             </div>
             <div class="record-card">
                 <h3>📊 Volume le plus élevé</h3>
-                <div class="record-value">${records.highest_volume?.toFixed(2) || 'N/A'}</div>
-                <div class="record-date">${records.highest_volume_date || 'N/A'}</div>
+                <div class="record-value">${(records.highest_volume || 0).toLocaleString('fr-FR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
+                <div class="record-date">${formatDate(records.highest_volume_date)}</div>
             </div>
             <div class="record-card">
-                <h3>🚀 Plus grande hausse</h3>
-                <div class="record-value">+${records.biggest_gain?.toFixed(2) || 'N/A'}%</div>
-                <div class="record-date">${records.biggest_gain_date || 'N/A'}</div>
+                <h3>🚀 Plus grande hausse 24h</h3>
+                <div class="record-value" style="color: #ffffff;">+${(records.biggest_gain || 0).toFixed(2)}%</div>
+                <div class="record-date">${formatDate(records.biggest_gain_date)}</div>
             </div>
             <div class="record-card">
-                <h3>💥 Plus grande chute</h3>
-                <div class="record-value">${records.biggest_loss?.toFixed(2) || 'N/A'}%</div>
-                <div class="record-date">${records.biggest_loss_date || 'N/A'}</div>
+                <h3>💥 Plus grande chute 24h</h3>
+                <div class="record-value" style="color: #999999;">-${(records.biggest_loss || 0).toFixed(2)}%</div>
+                <div class="record-date">${formatDate(records.biggest_loss_date)}</div>
             </div>
         `;
     } catch (error) {
         console.error('Erreur chargement records:', error);
+        const container = document.getElementById('records-display');
+        container.innerHTML = `
+            <div class="error">
+                Erreur lors du chargement des records: ${error.message}
+                <br><br>
+                Vérifiez que les records ont été générés avec :<br>
+                <code>./run_spark_records.sh --symbols ${currentSymbol}</code>
+            </div>
+        `;
     }
 }
 
 // Charger les comparaisons
 async function loadComparisonsData() {
-    // TODO: Implémenter les comparaisons multi-crypto
-    console.log('Comparaisons à implémenter');
+    await updateComparisonCharts();
+    
+    // Ajouter l'écouteur pour le bouton de mise à jour
+    const updateBtn = document.getElementById('update-comparison-btn');
+    if (updateBtn) {
+        updateBtn.onclick = updateComparisonCharts;
+    }
+}
+
+// Mettre à jour les graphiques de comparaison
+async function updateComparisonCharts() {
+    try {
+        // Récupérer les symboles sélectionnés
+        const select = document.getElementById('comparison-symbols');
+        const selectedSymbols = Array.from(select.selectedOptions).map(opt => opt.value);
+        
+        if (selectedSymbols.length === 0) {
+            document.getElementById('comparison-table').innerHTML = '<div class="loading">Sélectionnez au moins une cryptomonnaie</div>';
+            return;
+        }
+        
+        // Charger les données historiques pour chaque symbole
+        const comparisonData = {};
+        const volatilityData = {};
+        
+        for (const symbol of selectedSymbols) {
+            try {
+                // Données historiques
+                const histResponse = await fetch(`/api/historical/prices?symbol=${symbol}`);
+                const histData = await histResponse.json();
+                
+                if (histData && histData.length > 0) {
+                    // Prendre les 30 derniers points pour la comparaison
+                    const recent = histData.slice(-30);
+                    comparisonData[symbol] = {
+                        prices: recent.map(d => d.close || d.price || 0),
+                        volumes: recent.map(d => d.volume || 0),
+                        dates: recent.map(d => {
+                            const date = new Date(d.open_time_iso || d.open_time);
+                            return date.toLocaleDateString('fr-FR', { month: 'short', day: 'numeric' });
+                        })
+                    };
+                }
+                
+                // Profils de volatilité
+                const profileResponse = await fetch(`/api/profiles/volatility?symbol=${symbol}`);
+                const profiles = await profileResponse.json();
+                
+                if (profiles && profiles.length > 0) {
+                    // Calculer la volatilité moyenne
+                    const volatilities = profiles.map(p => p.price_volatility || 0).filter(v => v > 0);
+                    if (volatilities.length > 0) {
+                        const avgVolatility = volatilities.reduce((a, b) => a + b, 0) / volatilities.length;
+                        volatilityData[symbol] = avgVolatility;
+                    }
+                }
+            } catch (error) {
+                console.error(`Erreur chargement ${symbol}:`, error);
+            }
+        }
+        
+        // Mettre à jour le graphique de comparaison des prix
+        if (Object.keys(comparisonData).length > 0) {
+            const firstSymbol = Object.keys(comparisonData)[0];
+            const dates = comparisonData[firstSymbol].dates;
+            
+            charts.comparison.data.labels = dates;
+            charts.comparison.data.datasets = selectedSymbols.map((symbol, index) => {
+                const colors = ['#ffffff', '#cccccc', '#999999', '#666666'];
+                const data = comparisonData[symbol] ? comparisonData[symbol].prices : [];
+                return {
+                    label: symbol,
+                    data: data,
+                    borderColor: colors[index % colors.length],
+                    backgroundColor: `rgba(255, 255, 255, ${0.1 + index * 0.1})`,
+                    tension: 0.4,
+                    borderWidth: 2
+                };
+            });
+            charts.comparison.update();
+            
+            // Mettre à jour le graphique de comparaison des volumes
+            charts.volumeComparison.data.labels = dates;
+            charts.volumeComparison.data.datasets = selectedSymbols.map((symbol, index) => {
+                const colors = ['#ffffff', '#cccccc', '#999999', '#666666'];
+                const data = comparisonData[symbol] ? comparisonData[symbol].volumes : [];
+                return {
+                    label: symbol,
+                    data: data,
+                    backgroundColor: `rgba(255, 255, 255, ${0.3 + index * 0.2})`,
+                    borderColor: colors[index % colors.length],
+                    borderWidth: 1
+                };
+            });
+            charts.volumeComparison.update();
+        }
+        
+        // Mettre à jour le classement par volatilité
+        if (Object.keys(volatilityData).length > 0) {
+            const sorted = Object.entries(volatilityData)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 10); // Top 10
+            
+            charts.volatilityRanking.data.labels = sorted.map(([symbol]) => symbol);
+            charts.volatilityRanking.data.datasets[0].data = sorted.map(([, vol]) => vol);
+            charts.volatilityRanking.update();
+        }
+        
+        // Mettre à jour le tableau comparatif
+        updateComparisonTable(comparisonData, volatilityData, selectedSymbols);
+        
+    } catch (error) {
+        console.error('Erreur chargement comparaisons:', error);
+    }
+}
+
+// Mettre à jour le tableau comparatif
+function updateComparisonTable(comparisonData, volatilityData, symbols) {
+    const container = document.getElementById('comparison-table');
+    
+    if (Object.keys(comparisonData).length === 0) {
+        container.innerHTML = '<div class="loading">Aucune donnée disponible pour la comparaison</div>';
+        return;
+    }
+    
+    let tableHTML = `
+        <table>
+            <thead>
+                <tr>
+                    <th>Symbole</th>
+                    <th>Prix actuel</th>
+                    <th>Prix min (30j)</th>
+                    <th>Prix max (30j)</th>
+                    <th>Volume moyen</th>
+                    <th>Volatilité</th>
+                </tr>
+            </thead>
+            <tbody>
+    `;
+    
+    symbols.forEach(symbol => {
+        const data = comparisonData[symbol];
+        if (data && data.prices.length > 0) {
+            const prices = data.prices.filter(p => p > 0);
+            const volumes = data.volumes.filter(v => v > 0);
+            const currentPrice = prices[prices.length - 1] || 0;
+            const minPrice = Math.min(...prices);
+            const maxPrice = Math.max(...prices);
+            const avgVolume = volumes.length > 0 ? volumes.reduce((a, b) => a + b, 0) / volumes.length : 0;
+            const volatility = volatilityData[symbol] || 0;
+            
+            tableHTML += `
+                <tr>
+                    <td><strong>${symbol}</strong></td>
+                    <td>$${currentPrice.toLocaleString('fr-FR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    <td>$${minPrice.toLocaleString('fr-FR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    <td>$${maxPrice.toLocaleString('fr-FR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    <td>${avgVolume.toLocaleString('fr-FR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    <td>${volatility.toFixed(2)}</td>
+                </tr>
+            `;
+        }
+    });
+    
+    tableHTML += `
+            </tbody>
+        </table>
+    `;
+    
+    container.innerHTML = tableHTML;
 }
 
 // Charger toutes les données

@@ -127,14 +127,25 @@ def consume_kafka_realtime():
                 data = message.value
                 timestamp = datetime.now().isoformat()
                 
+                price = data.get('price', 0)
+                volume = data.get('volume_24h', data.get('volume', 0))
+                change_24h = data.get('price_change_24h', data.get('price_change_24h', 0))
+                
                 realtime_cache['prices'].append({
                     'symbol': data.get('symbol', 'N/A'),
-                    'price': data.get('price', 0),
-                    'volume': data.get('volume_24h', 0),
-                    'change_24h': data.get('price_change_24h', 0),
+                    'price': price,
+                    'volume': volume,
+                    'change_24h': change_24h,
                     'timestamp': timestamp,
                     'volatility_alert': data.get('volatility_alert_level', 'level_0'),
                     'price_alert': data.get('price_alert_level', 'level_0')
+                })
+                
+                # Ajouter aussi aux volumes pour le graphique séparé
+                realtime_cache['volumes'].append({
+                    'symbol': data.get('symbol', 'N/A'),
+                    'volume': volume,
+                    'timestamp': timestamp
                 })
                 
                 # Ajouter aux alertes si level_1 ou level_2
@@ -297,7 +308,58 @@ def get_records():
                 records = data if isinstance(data, dict) else (data[0] if isinstance(data, list) else None)
                 break
     
-    return jsonify(records or {})
+    # Transformer la structure imbriquée en structure plate pour le frontend
+    if records and isinstance(records, dict):
+        flat_records = {
+            'symbol': records.get('symbol', symbol),
+            'period_start': records.get('period_start', 'N/A'),
+            'period_end': records.get('period_end', 'N/A'),
+            'total_records': records.get('total_records', 0)
+        }
+        
+        # Highest price
+        if 'highest_price' in records and isinstance(records['highest_price'], dict):
+            flat_records['highest_price'] = records['highest_price'].get('price', 0)
+            flat_records['highest_price_date'] = records['highest_price'].get('date', 'N/A')
+        else:
+            flat_records['highest_price'] = 0
+            flat_records['highest_price_date'] = 'N/A'
+        
+        # Lowest price
+        if 'lowest_price' in records and isinstance(records['lowest_price'], dict):
+            flat_records['lowest_price'] = records['lowest_price'].get('price', 0)
+            flat_records['lowest_price_date'] = records['lowest_price'].get('date', 'N/A')
+        else:
+            flat_records['lowest_price'] = 0
+            flat_records['lowest_price_date'] = 'N/A'
+        
+        # Highest volume
+        if 'highest_volume' in records and isinstance(records['highest_volume'], dict):
+            flat_records['highest_volume'] = records['highest_volume'].get('volume', 0)
+            flat_records['highest_volume_date'] = records['highest_volume'].get('date', 'N/A')
+        else:
+            flat_records['highest_volume'] = 0
+            flat_records['highest_volume_date'] = 'N/A'
+        
+        # Biggest gain
+        if 'biggest_gain_24h' in records and isinstance(records['biggest_gain_24h'], dict):
+            flat_records['biggest_gain'] = records['biggest_gain_24h'].get('gain_percent', 0)
+            flat_records['biggest_gain_date'] = records['biggest_gain_24h'].get('date', 'N/A')
+        else:
+            flat_records['biggest_gain'] = 0
+            flat_records['biggest_gain_date'] = 'N/A'
+        
+        # Biggest loss
+        if 'biggest_loss_24h' in records and isinstance(records['biggest_loss_24h'], dict):
+            flat_records['biggest_loss'] = abs(records['biggest_loss_24h'].get('loss_percent', 0))
+            flat_records['biggest_loss_date'] = records['biggest_loss_24h'].get('date', 'N/A')
+        else:
+            flat_records['biggest_loss'] = 0
+            flat_records['biggest_loss_date'] = 'N/A'
+        
+        return jsonify(flat_records)
+    
+    return jsonify({})
 
 
 @app.route('/api/symbols')

@@ -341,6 +341,42 @@ canvas {
     max-height: 400px;
 }
 
+#comparison-symbols {
+    min-height: 100px;
+    max-height: 200px;
+}
+
+#comparison-symbols option {
+    padding: 5px;
+    background: #000000;
+    color: #ffffff;
+}
+
+#update-comparison-btn:hover {
+    background: #cccccc;
+    transition: background 0.3s;
+}
+
+#comparison-table {
+    overflow-x: auto;
+    max-height: 500px;
+    overflow-y: auto;
+}
+
+#comparison-table::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+#comparison-table::-webkit-scrollbar-track {
+    background: #0d0d0d;
+}
+
+#comparison-table::-webkit-scrollbar-thumb {
+    background: #333333;
+    border-radius: 4px;
+}
+
 @media (max-width: 768px) {
     .grid {
         grid-template-columns: 1fr;
@@ -359,5 +395,9 @@ canvas {
     
     .realtime-stats {
         grid-template-columns: 1fr;
+    }
+    
+    #comparison-symbols {
+        width: 100%;
     }
 }
